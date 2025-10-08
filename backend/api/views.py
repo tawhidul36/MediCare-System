@@ -40,9 +40,27 @@ class UserViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
     
     def get_permissions(self):
-        if self.action in ['create', 'login']:
+        if self.action in ['create', 'login', 'register']:
             return [AllowAny()]
+        elif self.action in ['list', 'destroy']:
+            return [IsAdmin()]
+        elif self.action in ['update', 'partial_update']:
+            return [IsAuthenticated()]
         return [IsAuthenticated()]
+    
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_authenticated:
+            if user.role == 'admin':
+                return User.objects.all()
+            return User.objects.filter(id=user.id)
+        return User.objects.none()
+    
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if request.user.role != 'admin' and instance.id != request.user.id:
+            return Response({'error': 'You can only update your own profile'}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
     
     @action(detail=False, methods=['post'], permission_classes=[AllowAny])
     def register(self, request):
@@ -115,7 +133,11 @@ class DoctorViewSet(viewsets.ModelViewSet):
     filterset_fields = ['doctor_profile__specialty', 'doctor_profile__available']
     search_fields = ['first_name', 'last_name', 'doctor_profile__specialty']
     ordering_fields = ['first_name', 'doctor_profile__consultation_fee']
-    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsAdmin()]
+        return [IsAuthenticated()]
 
 class AppointmentViewSet(viewsets.ModelViewSet):
     queryset = Appointment.objects.all()
@@ -124,7 +146,11 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, OrderingFilter]
     filterset_fields = ['status', 'doctor', 'patient']
     ordering_fields = ['date', 'created_at']
-    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        if self.action in ['destroy', 'update', 'partial_update']:
+            return [IsAdmin()]
+        return [IsAuthenticated()]
     
     def get_queryset(self):
         user = self.request.user
@@ -132,7 +158,9 @@ class AppointmentViewSet(viewsets.ModelViewSet):
             return Appointment.objects.filter(patient=user)
         elif user.role == 'doctor':
             return Appointment.objects.filter(doctor=user)
-        return Appointment.objects.all()
+        elif user.role == 'admin':
+            return Appointment.objects.all()
+        return Appointment.objects.none()
     
     @action(detail=True, methods=['post'], permission_classes=[IsAdmin])
     def approve(self, request, pk=None):
@@ -153,7 +181,21 @@ class AdmissionViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, OrderingFilter]
     filterset_fields = ['status', 'patient', 'doctor']
     ordering_fields = ['admission_date', 'created_at']
-    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        if self.action in ['create', 'destroy', 'update', 'partial_update']:
+            return [IsAdmin()]
+        return [IsAuthenticated()]
+    
+    def get_queryset(self):
+        user = self.request.user
+        if user.role == 'admin':
+            return Admission.objects.all()
+        elif user.role == 'doctor':
+            return Admission.objects.filter(doctor=user)
+        elif user.role == 'patient':
+            return Admission.objects.filter(patient=user)
+        return Admission.objects.none()
     
     @action(detail=True, methods=['post'], permission_classes=[IsAdmin])
     def discharge(self, request, pk=None):
@@ -175,13 +217,21 @@ class BillViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend, OrderingFilter]
     filterset_fields = ['status', 'patient']
     ordering_fields = ['created_at', 'amount']
-    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        if self.action in ['create', 'destroy', 'update', 'partial_update']:
+            return [IsAdmin()]
+        return [IsAuthenticated()]
     
     def get_queryset(self):
         user = self.request.user
-        if user.role == 'patient':
+        if user.role == 'admin':
+            return Bill.objects.all()
+        elif user.role == 'patient':
             return Bill.objects.filter(patient=user)
-        return Bill.objects.all()
+        elif user.role == 'doctor':
+            return Bill.objects.filter(admission__doctor=user)
+        return Bill.objects.none()
 
 class ChatMessageViewSet(viewsets.ModelViewSet):
     queryset = ChatMessage.objects.all()
