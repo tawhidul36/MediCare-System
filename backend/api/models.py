@@ -7,7 +7,7 @@ class User(AbstractUser):
         ('patient', 'Patient'),
         ('admin', 'Admin'),
     )
-    role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='patient')
     phone = models.CharField(max_length=15, blank=True)
     address = models.TextField(blank=True)
     profile_image = models.ImageField(upload_to='profiles/', null=True, blank=True)

@@ -11,7 +11,7 @@ from .models import User, DoctorProfile, PatientProfile, Appointment, Admission,
 from .serializers import (
     UserSerializer, DoctorProfileSerializer, PatientProfileSerializer,
     AppointmentSerializer, AdmissionSerializer, BillSerializer,
-    ChatMessageSerializer, DoctorListSerializer
+    ChatMessageSerializer, DoctorListSerializer, PublicUserSerializer
 )
 import logging
 
@@ -38,23 +38,33 @@ class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     pagination_class = StandardResultsSetPagination
-    
+
     def get_permissions(self):
         if self.action in ['create', 'login', 'register']:
             return [AllowAny()]
-        elif self.action in ['list', 'destroy']:
+        elif self.action == 'list':
+            # Allow public access to patient list for landing page
+            return [AllowAny()]
+        elif self.action == 'destroy':
             return [IsAdmin()]
         elif self.action in ['update', 'partial_update']:
             return [IsAuthenticated()]
         return [IsAuthenticated()]
-    
+
     def get_queryset(self):
         user = self.request.user
         if user.is_authenticated:
             if user.role == 'admin':
                 return User.objects.all()
             return User.objects.filter(id=user.id)
-        return User.objects.none()
+        # For unauthenticated users, only return patients (for landing page)
+        return User.objects.filter(role='patient')
+
+    def get_serializer_class(self):
+        if not self.request.user.is_authenticated and self.action == 'list':
+            # Use a limited serializer for public access
+            return PublicUserSerializer
+        return UserSerializer
     
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -133,10 +143,12 @@ class DoctorViewSet(viewsets.ModelViewSet):
     filterset_fields = ['doctor_profile__specialty', 'doctor_profile__available']
     search_fields = ['first_name', 'last_name', 'doctor_profile__specialty']
     ordering_fields = ['first_name', 'doctor_profile__consultation_fee']
-    
+
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
             return [IsAdmin()]
+        elif self.action == 'list':
+            return [AllowAny()]  # Allow public access to doctor list
         return [IsAuthenticated()]
 
 class AppointmentViewSet(viewsets.ModelViewSet):

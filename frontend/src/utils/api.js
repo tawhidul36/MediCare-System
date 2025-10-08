@@ -20,6 +20,13 @@ export const authAPI = {
   getCurrentUser: () => api.get('/users/me/'),
 };
 
+export const userAPI = {
+  list: () => api.get('/users/'),
+  create: (userData) => api.post('/users/', userData),
+  update: (id, userData) => api.patch(`/users/${id}/`, userData),
+  delete: (id) => api.delete(`/users/${id}/`),
+};
+
 export const doctorAPI = {
   list: (params) => api.get('/doctors/', { params }),
 };

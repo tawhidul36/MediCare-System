@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { appointmentAPI, dashboardAPI } from '../utils/api'
-import { FaCalendar, FaUsers, FaSignOutAlt } from 'react-icons/fa'
+import { FaCalendar, FaUsers, FaSignOutAlt, FaHome } from 'react-icons/fa'
 
 export default function DoctorDashboard({ user, setUser }) {
   const [appointments, setAppointments] = useState([])
@@ -43,6 +43,9 @@ export default function DoctorDashboard({ user, setUser }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center">
+              <Link to="/" className="flex items-center text-gray-700 hover:text-blue-600 mr-6">
+                <FaHome className="mr-2" /> Home
+              </Link>
               <h1 className="text-xl font-bold text-gray-800">Doctor Dashboard</h1>
             </div>
             <div className="flex items-center">

@@ -64,7 +64,12 @@ class ChatMessageSerializer(serializers.ModelSerializer):
 
 class DoctorListSerializer(serializers.ModelSerializer):
     doctor_profile = DoctorProfileSerializer(read_only=True)
-    
+
     class Meta:
         model = User
         fields = ('id', 'first_name', 'last_name', 'email', 'phone', 'profile_image', 'doctor_profile')
+
+class PublicUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ('id', 'first_name', 'last_name', 'email', 'phone', 'role')
